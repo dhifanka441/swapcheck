@@ -134,6 +134,20 @@ SwapCheck reads the chain itself (public Solana JSON-RPC,
   accounts include pool/exchange vaults, so when present the figure
   is labelled a worst case on the card.)
 
+**Web demo difference (disclosed).** The browser demo in `site/`
+runs the same check with one exception: it does **not** run the
+big-wallet check. On 2026-12-03 we tested 20 keyless public Solana
+RPC endpoints from a real browser page; every one refused or
+rate-limited `getTokenLargestAccounts` (403 "Request blocked", 403
+key-required, 429, or no browser access at all) — the same gating
+that blocks the other indexed reads from web pages. Rather than
+leave a permanent "could not check" that silently capped every
+web signal at YELLOW, the web version skips that subcheck: its
+card's big-wallet section says plainly that the check is not run
+there and that the engine (this README's subject) runs it, and the
+rules printed on web cards omit the top-10 clause. Every other
+rule, threshold and wording is identical between the two.
+
 ### The Actions / Blink layer
 
 The same check is also a **Solana Action**, so it can unfurl from a
@@ -161,7 +175,10 @@ scope here.
 
 ## Signal rules
 
-The same rules for every token, printed on every card:
+The same rules for every token, printed on every card. (These are
+the engine's rules; web-demo cards print the same list minus the
+top-10 clause — see the web-demo difference note under "How Solana
+is used".)
 
 - **RED — High risk** if ANY of: mint authority still active;
   freeze authority still active; total liquidity under **$10,000**.
