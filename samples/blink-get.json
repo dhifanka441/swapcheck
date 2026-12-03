@@ -1,0 +1,20 @@
+{
+  "type": "action",
+  "icon": "https://swapcheck.example.com/icon.png",
+  "title": "SwapCheck: Jupiter (JUP) — YELLOW Be careful",
+  "description": "Jupiter (JUP): Be careful. Money in the pools: $3.64 million (deep). Creator can make more tokens: no. Creator can freeze wallets: no. Big-wallet check could not be finished. Why: some checks could not be finished: the big-wallet check (the chain was too busy). This is a simple check, not financial advice.",
+  "label": "Check before you swap",
+  "links": {
+    "actions": [
+      {
+        "label": "See the full check",
+        "href": "https://swapcheck.example.com/actions/check?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+      },
+      {
+        "type": "external-link",
+        "label": "Open the card page",
+        "href": "https://swapcheck.example.com/check?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN"
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "token": {
+    "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "name": "Jupiter",
+    "symbol": "JUP"
+  },
+  "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+  "generated_at_utc": "2026-12-03T00:37:12Z",
+  "price_usd": 0.2316141011,
+  "pools": {
+    "count": 20,
+    "total_liquidity_usd": 3661917.7274,
+    "liquidity_word": "deep",
+    "top_pool_share_pct": 43.66271401010504,
+    "top_pool": {
+      "name": "JUP / SOL",
+      "dex": "meteora",
+      "reserve_usd": 1598892.6646
+    },
+    "coverage_note": "Keyless mode: this token was not in CoinGecko's trending or new pool lists, so its pools came from the GeckoTerminal public API (CoinGecko's onchain data product). With an API key, SwapCheck uses api.coingecko.com directly."
+  },
+  "onchain": {
+    "decimals": 6,
+    "supply_ui": 6861485400.264019,
+    "mint_authority": null,
+    "freeze_authority": null,
+    "largest": null
+  },
+  "rpc_error": null,
+  "signal": "YELLOW",
+  "signal_text": "Be careful",
+  "signal_reasons": [
+    "some checks could not be finished: the big-wallet check (the chain was too busy)"
+  ],
+  "missing_checks": [
+    "the big-wallet check (the chain was too busy)"
+  ],
+  "rules": [
+    "RED (High risk) if the creator can still make more tokens, OR the creator can still freeze wallets, OR the money in the pools is under $10,000.",
+    "YELLOW (Be careful) if the money in the pools is under $100,000, OR the 10 biggest wallets hold more than half of all the tokens, OR one pool holds more than 90% of all the pool money, OR any check could not be finished.",
+    "GREEN (Looks okay on these checks) only when every check was finished and none of the above is true.",
+    "A check that could not be finished never counts as a pass."
+  ],
+  "sources": [
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/onchain/networks/solana/trending_pools?page=1",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:36:48Z",
+      "from_cache": false
+    },
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/onchain/networks/solana/new_pools?page=1",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:36:54Z",
+      "from_cache": false
+    },
+    {
+      "kind": "coingecko_api",
+      "url": "https://api.coingecko.com/api/v3/onchain/networks/solana/new_pools?page=2",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:36:56Z",
+      "from_cache": false
+    },
+    {
+      "kind": "geckoterminal_public",
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN/pools",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:36:59Z",
+      "from_cache": false
+    },
+    {
+      "kind": "geckoterminal_public",
+      "url": "https://api.geckoterminal.com/api/v2/networks/solana/tokens/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "http_status": 200,
+      "fetched_at_utc": "2026-12-03T00:37:01Z",
+      "from_cache": false
+    },
+    {
+      "kind": "solana_rpc",
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getAccountInfo",
+      "fetched_at_utc": "2026-12-03T00:37:02Z",
+      "from_cache": false
+    },
+    {
+      "kind": "solana_rpc",
+      "url": "https://api.mainnet-beta.solana.com",
+      "method": "getTokenSupply",
+      "fetched_at_utc": "2026-12-03T00:37:02Z",
+      "from_cache": false
+    }
+  ]
+}

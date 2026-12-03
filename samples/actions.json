@@ -1,0 +1,12 @@
+{
+  "rules": [
+    {
+      "pathPattern": "/actions/**",
+      "apiPath": "/actions/**"
+    },
+    {
+      "pathPattern": "/check",
+      "apiPath": "/actions/check"
+    }
+  ]
+}

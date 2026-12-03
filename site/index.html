@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SwapCheck — check before you swap</title>
+<meta name="description" content="SwapCheck answers plain-language questions about a Solana token before you swap — price, pool money, big wallets, mint and freeze powers — live in your browser, with its rules printed on the card.">
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #dcebe5; color: #131a17;
+    font-family: "Inter", "SF Pro Text", -apple-system, "Segoe UI", Roboto,
+    "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+  .site-wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+  .site-head { display: flex; justify-content: space-between; align-items: center;
+    gap: 16px; padding: 18px 0 16px; border-bottom: 1px solid #bcd4ca; flex-wrap: wrap; }
+  .site-brand { font-size: .8rem; font-weight: 800; letter-spacing: .22em;
+    text-transform: uppercase; color: #131a17; text-decoration: none; }
+  .site-brand i { color: #0d6e5f; font-style: normal; }
+  .site-nav { display: flex; gap: 22px; flex-wrap: wrap; }
+  .site-nav a { color: #5d6f67; text-decoration: none; font-size: .85rem; font-weight: 550; }
+  .site-nav a:hover { color: #0d6e5f; }
+  .site-hero { padding: 64px 0 8px; max-width: 860px; }
+  .site-kicker { font-size: .72rem; font-weight: 750; letter-spacing: .18em;
+    text-transform: uppercase; color: #0d6e5f; margin: 0 0 18px; }
+  .site-h1 { font-size: clamp(2.4rem, 6vw, 4rem); font-weight: 800;
+    letter-spacing: -.03em; line-height: 1.04; margin: 0 0 20px;  }
+  .site-h1 .acc { color: #0d6e5f; }
+  .site-lede { font-size: 1.13rem; line-height: 1.6; color: #5d6f67; margin: 0 0 34px; max-width: 44em; }
+  .site-heronum { display: flex; align-items: flex-end; gap: 18px 44px; flex-wrap: wrap;
+    border-top: 1px solid #bcd4ca; border-bottom: 1px solid #bcd4ca; padding: 22px 0 20px; }
+  .site-bignum { font-size: clamp(3.4rem, 9vw, 5.6rem); font-weight: 820;
+    letter-spacing: -.035em; line-height: .95; }
+  .site-bignum.pos { color: #0e5c34; } .site-bignum.neg { color: #9c2424; }
+  .site-heroside { padding-bottom: 8px; }
+  .site-heroside .lab { display: block; font-size: .68rem; font-weight: 700;
+    letter-spacing: .14em; text-transform: uppercase; color: #5d6f67; margin-bottom: 5px; }
+  .site-heroside .val { font-size: 1.06rem; font-weight: 650; line-height: 1.45; }
+  .site-ticker { display: flex; gap: 8px 30px; flex-wrap: wrap; padding: 14px 0 0;
+    font-size: .83rem; color: #5d6f67; }
+  .site-ticker b { color: #131a17; font-weight: 650; }
+  .site-snap { display: inline-block; margin: 26px 0 0; font-size: .78rem; font-weight: 600;
+    color: #0d6e5f; border: 1px solid #bcd4ca; border-radius: 999px; padding: 6px 14px; }
+  .site-note { font-size: .82rem; color: #5d6f67; line-height: 1.6; margin: 12px 0 0; max-width: 46em; }
+  .site-sec { padding: 56px 0 0; }
+  .site-sec-h { font-size: .78rem; font-weight: 750; letter-spacing: .17em;
+    text-transform: uppercase; color: #5d6f67; margin: 0 0 8px; }
+  .site-sec-sub { font-size: 1.02rem; color: #5d6f67; line-height: 1.6; margin: 0 0 22px; max-width: 44em; }
+  .rs { border: 1px solid #bcd4ca; border-radius: 20px; overflow: hidden; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0;
+    border-top: 1px solid #bcd4ca; }
+  .step { padding: 22px 22px 6px 0; }
+  .step + .step { border-left: 1px solid #bcd4ca; padding-left: 22px; }
+  .step .no { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; color: #0d6e5f; line-height: 1; }
+  .step h3 { font-size: 1rem; font-weight: 700; margin: 12px 0 7px; letter-spacing: -.01em; }
+  .step p { font-size: .9rem; line-height: 1.6; color: #5d6f67; margin: 0 0 16px; }
+  .runson { border-top: 1px solid #bcd4ca; }
+  .runrow { display: grid; grid-template-columns: 300px 1fr; gap: 8px 30px;
+    padding: 13px 0; border-bottom: 1px solid #bcd4ca; }
+  .runrow code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .8rem; color: #131a17; word-break: break-all; }
+  .runrow span { font-size: .9rem; color: #5d6f67; line-height: 1.55; }
+  .keynote { margin: 22px 0 0; border: 1px solid #bcd4ca; border-radius: 14px;
+    padding: 18px 22px; font-size: .92rem; line-height: 1.65; color: #5d6f67; }
+  .keynote b { color: #131a17; }
+  .site-foot { margin: 72px 0 0; border-top: 1px solid #bcd4ca; padding: 22px 0 40px;
+    display: flex; justify-content: space-between; gap: 12px 30px; flex-wrap: wrap;
+    font-size: .83rem; color: #5d6f67; }
+  .site-foot a { color: #5d6f67; }
+  @media (max-width: 720px) {
+    .runrow { grid-template-columns: 1fr; }
+    .step + .step { border-left: none; padding-left: 0; }
+    .site-hero { padding-top: 44px; }
+  }
+
+/* ---- embedded report (the project's own redesigned report design) ---- */
+.rs, .rs * { box-sizing: border-box; }
+.rs { background: #dcebe5; color: #131a17; margin: 0;
+    padding: 40px 18px 64px;
+    font-family: "Inter", "SF Pro Text", -apple-system,
+    "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial,
+    sans-serif; -webkit-font-smoothing: antialiased; }
+.rs main { max-width: 780px; margin: 0 auto; background: #ffffff;
+    border-radius: 28px; padding: 38px 44px 34px;
+    box-shadow: 0 2px 6px rgba(10,50,42,.06),
+      0 32px 80px -16px rgba(10,50,42,.30); }
+.rs .brandbar { display: flex; justify-content: space-between;
+    align-items: baseline; gap: 14px; }
+.rs .brand { font-size: .78rem; font-weight: 800;
+    letter-spacing: .22em; text-transform: uppercase; }
+.rs .brand i { color: #0d6e5f; font-style: normal; }
+.rs .brand-meta { color: #71817a; font-size: .78rem;
+    letter-spacing: .04em; white-space: nowrap; }
+.rs h1 { font-size: 2rem; font-weight: 780; letter-spacing: -.022em;
+    line-height: 1.14; margin: 20px 0 6px; }
+.rs .sub { color: #71817a; font-size: .86rem; line-height: 1.55; }
+.rs .sub .mint { font-family: ui-monospace, "SF Mono", Menlo,
+    Consolas, monospace; font-size: .78rem; word-break: break-all;
+    color: #46554e; }
+.rs .signal { display: grid; grid-template-columns: 1.25fr .9fr;
+    gap: 8px 30px; border-radius: 20px; padding: 28px 30px;
+    margin: 24px 0 6px; color: #fff; }
+.rs .signal-GREEN { background: #0e5c34; }
+.rs .signal-YELLOW { background: #a86e06; }
+.rs .signal-RED { background: #9c2424; }
+.rs .chip { display: inline-block; font-size: .68rem; font-weight: 750;
+    letter-spacing: .15em; text-transform: uppercase; color: #fff;
+    padding: 5px 11px; border-radius: 999px; margin-bottom: 13px;
+    background: rgba(0,0,0,.28); }
+.rs .signal .word { font-size: 2.55rem; font-weight: 820;
+    line-height: 1.04; letter-spacing: -.02em; }
+.rs .signal .why-lab { margin: 16px 0 0; font-size: .72rem;
+    font-weight: 750; letter-spacing: .13em; text-transform: uppercase;
+    opacity: .82; }
+.rs .signal ul { margin: 7px 0 0; padding-left: 18px;
+    line-height: 1.5; font-size: .98rem; }
+.rs .signal li { margin: 3px 0; }
+.rs .hero-stats { border-left: 1px solid rgba(255,255,255,.28);
+    padding-left: 28px; display: flex; flex-direction: column;
+    justify-content: center; gap: 20px; }
+.rs .hero-stats .lab { display: block; font-size: .68rem;
+    font-weight: 750; letter-spacing: .14em; text-transform: uppercase;
+    opacity: .82; margin-bottom: 4px; }
+.rs .hero-stats b { font-size: 1.62rem; font-weight: 780;
+    letter-spacing: -.015em; font-variant-numeric: tabular-nums;
+    line-height: 1.1; }
+.rs .hero-stats .tok { font-size: 1.05rem; font-weight: 650;
+    line-height: 1.3; }
+.rs .checks { display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0 38px; margin-top: 10px; }
+.rs .q { padding: 22px 0 20px; border-top: 1px solid #e3eae7;
+    min-width: 0; }
+.rs .q .step { font-size: .68rem; font-weight: 750;
+    letter-spacing: .14em; text-transform: uppercase;
+    color: #0d6e5f; margin: 0 0 9px; }
+.rs .q h2 { font-size: 1.02rem; font-weight: 650; margin: 0 0 7px;
+    color: #131a17; letter-spacing: -.005em; line-height: 1.35; }
+.rs .q .big { font-size: 1.42rem; font-weight: 780; margin: 0;
+    line-height: 1.28; color: #0a100d; letter-spacing: -.012em;
+    font-variant-numeric: tabular-nums; }
+.rs .q .detail { margin: 9px 0 0; line-height: 1.58;
+    color: #55645d; font-size: .93rem; }
+.rs .rules { background: #e9f4f0; border-radius: 16px;
+    padding: 22px 26px; margin: 14px 0 6px; }
+.rs .rules h2 { font-size: .78rem; font-weight: 750;
+    letter-spacing: .13em; text-transform: uppercase; margin: 0 0 10px;
+    color: #0d6e5f; }
+.rs .rules ul { margin: 0; padding-left: 19px; line-height: 1.6;
+    font-size: .94rem; color: #2c3a34; }
+.rs .rules li { margin: 4px 0; }
+.rs .src-title { font-size: .78rem; font-weight: 750;
+    letter-spacing: .13em; text-transform: uppercase;
+    margin: 28px 0 8px; color: #131a17; }
+.rs table.src { border-collapse: collapse; width: 100%;
+    font-size: .74rem; color: #71817a; }
+.rs table.src td { border-top: 1px solid #e3eae7; padding: 6px 6px;
+    vertical-align: top; }
+.rs table.src td:first-child { padding-left: 0; white-space: nowrap; }
+.rs table.src td:last-child { padding-right: 0; }
+.rs td.url { word-break: break-all; }
+.rs footer { margin-top: 26px; color: #71817a; font-size: .88rem;
+    border-top: 1px solid #e3eae7; padding-top: 15px;
+    line-height: 1.6; }
+.rs footer strong { color: #2c3a34; }
+@media (max-width: 640px) {
+.rs { padding: 14px 8px 36px; }
+.rs main { border-radius: 22px; padding: 26px 20px 24px; }
+.rs h1 { font-size: 1.55rem; }
+.rs .signal { grid-template-columns: 1fr; padding: 22px 20px; }
+.rs .signal .word { font-size: 2rem; }
+.rs .hero-stats { border-left: 0; padding-left: 0;
+      border-top: 1px solid rgba(255,255,255,.28); padding-top: 16px;
+      flex-direction: row; flex-wrap: wrap; gap: 10px 28px; }
+.rs .checks { grid-template-columns: 1fr; }
+.rs .brand-meta { display: none; }
+}
+
+
+/* ---- live tool (added in the interactive rebuild) ---- */
+  .tool { margin: 34px 0 6px; border: 1px solid #bcd4ca; border-radius: 20px;
+    background: #ffffff; padding: 26px 28px 22px;
+    box-shadow: 0 2px 6px rgba(10,50,42,.05), 0 24px 60px -24px rgba(10,50,42,.25); }
+  .tool label.lab { display: block; font-size: .7rem; font-weight: 750;
+    letter-spacing: .14em; text-transform: uppercase; color: #0d6e5f; margin-bottom: 10px; }
+  .tool-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tool-row input[type=text] { flex: 1 1 340px; font: inherit; font-size: 1rem;
+    padding: 14px 16px; border: 1px solid #bcd4ca; border-radius: 12px;
+    background: #f4faf7; color: #131a17; min-width: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; }
+  .tool-row input[type=text]:focus { outline: 2px solid #0d6e5f; outline-offset: 1px; background: #fff; }
+  .tool-row button.go { font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+    background: #0d6e5f; color: #fff; border: 0; border-radius: 12px; padding: 14px 28px; }
+  .tool-row button.go:hover { background: #0a594d; }
+  .tool-row button.go:disabled { opacity: .55; cursor: wait; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px;
+    font-size: .85rem; color: #5d6f67; }
+  .chipbtn { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #bcd4ca; background: #e9f4f0; color: #0d6e5f;
+    border-radius: 999px; padding: 6px 14px; }
+  .chipbtn:hover { background: #d7ece3; }
+  .tool-status { margin: 14px 0 0; font-size: .9rem; color: #5d6f67; min-height: 1.2em; line-height: 1.55; }
+  .tool-status.err { color: #9c2424; }
+  .keybox { margin-top: 16px; font-size: .85rem; color: #5d6f67; }
+  .keybox summary { cursor: pointer; font-weight: 600; color: #0d6e5f; }
+  .keybox .krow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .keybox input { flex: 1 1 260px; font: inherit; font-size: .85rem; padding: 9px 12px;
+    border: 1px solid #bcd4ca; border-radius: 9px; min-width: 0; }
+  .keybox button { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #bcd4ca; background: #e9f4f0; color: #0d6e5f; border-radius: 9px; padding: 9px 16px; }
+  .keybox p { margin: 8px 0 0; line-height: 1.55; }
+  .live-lab { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .live-pill { display: inline-block; font-size: .76rem; font-weight: 700; color: #0d6e5f;
+    border: 1px solid #bcd4ca; border-radius: 999px; padding: 5px 13px; background: #fff; }
+  .errbox { border: 1px solid #e3b7b7; background: #fdf1f1; border-radius: 16px;
+    padding: 22px 26px; color: #6d1d1d; line-height: 1.6; font-size: .98rem; }
+  .errbox b { color: #9c2424; }
+  .errbox button { font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px;
+    background: #9c2424; color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; }
+  .loading { border: 1px solid #bcd4ca; border-radius: 16px; padding: 26px;
+    color: #5d6f67; background: #fff; font-size: .98rem; line-height: 1.6; }
+  @media (max-width: 720px) { .tool { padding: 20px 18px 16px; } }
+
+
+/* ---- live tool (added in the interactive rebuild) ---- */
+  .tool { margin: 34px 0 6px; border: 1px solid #bcd4ca; border-radius: 20px;
+    background: #ffffff; padding: 26px 28px 22px;
+    box-shadow: 0 2px 6px rgba(10,50,42,.05), 0 24px 60px -24px rgba(10,50,42,.25); }
+  .tool label.lab { display: block; font-size: .7rem; font-weight: 750;
+    letter-spacing: .14em; text-transform: uppercase; color: #0d6e5f; margin-bottom: 10px; }
+  .tool-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .tool-row input[type=text] { flex: 1 1 340px; font: inherit; font-size: 1rem;
+    padding: 14px 16px; border: 1px solid #bcd4ca; border-radius: 12px;
+    background: #f4faf7; color: #131a17; min-width: 0;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; }
+  .tool-row input[type=text]:focus { outline: 2px solid #0d6e5f; outline-offset: 1px; background: #fff; }
+  .tool-row button.go { font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer;
+    background: #0d6e5f; color: #fff; border: 0; border-radius: 12px; padding: 14px 28px; }
+  .tool-row button.go:hover { background: #0a594d; }
+  .tool-row button.go:disabled { opacity: .55; cursor: wait; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px;
+    font-size: .85rem; color: #5d6f67; }
+  .chipbtn { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #bcd4ca; background: #e9f4f0; color: #0d6e5f;
+    border-radius: 999px; padding: 6px 14px; }
+  .chipbtn:hover { background: #d7ece3; }
+  .tool-status { margin: 14px 0 0; font-size: .9rem; color: #5d6f67; min-height: 1.2em; line-height: 1.55; }
+  .tool-status.err { color: #9c2424; }
+  .keybox { margin-top: 16px; font-size: .85rem; color: #5d6f67; }
+  .keybox summary { cursor: pointer; font-weight: 600; color: #0d6e5f; }
+  .keybox .krow { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .keybox input { flex: 1 1 260px; font: inherit; font-size: .85rem; padding: 9px 12px;
+    border: 1px solid #bcd4ca; border-radius: 9px; min-width: 0; }
+  .keybox button { font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer;
+    border: 1px solid #bcd4ca; background: #e9f4f0; color: #0d6e5f; border-radius: 9px; padding: 9px 16px; }
+  .keybox p { margin: 8px 0 0; line-height: 1.55; }
+  .live-lab { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .live-pill { display: inline-block; font-size: .76rem; font-weight: 700; color: #0d6e5f;
+    border: 1px solid #bcd4ca; border-radius: 999px; padding: 5px 13px; background: #fff; }
+  .errbox { border: 1px solid #e3b7b7; background: #fdf1f1; border-radius: 16px;
+    padding: 22px 26px; color: #6d1d1d; line-height: 1.6; font-size: .98rem; }
+  .errbox b { color: #9c2424; }
+  .errbox button { font: inherit; font-weight: 700; cursor: pointer; margin-top: 12px;
+    background: #9c2424; color: #fff; border: 0; border-radius: 10px; padding: 10px 22px; }
+  .loading { border: 1px solid #bcd4ca; border-radius: 16px; padding: 26px;
+    color: #5d6f67; background: #fff; font-size: .98rem; line-height: 1.6; }
+  @media (max-width: 720px) { .tool { padding: 20px 18px 16px; } }
+</style>
+</head>
+<body>
+<div class="site-wrap">
+  <header class="site-head">
+    <a class="site-brand" href="./">Swap<i>Check</i></a>
+    <nav class="site-nav">
+      <a href="#demo">Live check</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/dhifanka441/swapcheck">GitHub</a>
+      <a href="https://superteam.fun/earn">Long Tail hackathon</a>
+    </nav>
+  </header>
+
+  <section class="site-hero">
+    <p class="site-kicker">Live tool · Consumer Apps track</p>
+    <h1 class="site-h1">Check before you swap.<br><span class="acc">In words anyone can read.</span></h1>
+    <p class="site-lede">SwapCheck is a plain-language safety check for people new to Solana tokens. Paste any token mint below and the check runs <b>live, right here in your browser</b> — pool money, price, the creator's powers and the big-wallet check — ending in one verdict: GREEN, YELLOW or RED, decided by fixed rules printed on the card itself. Anything it could not check is said out loud.</p>
+
+    <form class="tool" id="tool-form">
+      <label class="lab" for="mint-input">Token mint address (Solana)</label>
+      <div class="tool-row">
+        <input type="text" id="mint-input" spellcheck="false" autocomplete="off"
+          placeholder="Paste a Solana token mint address…">
+        <button class="go" id="go-btn" type="submit">Check it</button>
+      </div>
+      <div class="chips">Try one:
+        <button type="button" class="chipbtn" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+        <button type="button" class="chipbtn" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+        <button type="button" class="chipbtn" data-mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC</button>
+        <button type="button" class="chipbtn" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+      </div>
+      <p class="tool-status" id="tool-status"></p>
+      <details class="keybox">
+        <summary>Have a CoinGecko API key? Use it here (optional)</summary>
+        <div class="krow">
+          <input type="text" id="key-input" spellcheck="false" autocomplete="off" placeholder="CoinGecko API key (Pro / Analyst)">
+          <button type="button" id="key-save">Save key</button>
+          <button type="button" id="key-clear">Remove</button>
+        </div>
+        <p>Stored only in this browser (localStorage) and sent only to CoinGecko. With a key, the check reads CoinGecko's per-token endpoints directly; without one it uses the keyless routes and the disclosed GeckoTerminal fallback — the card's coverage note always says which route served it.</p>
+      </details>
+    </form>
+  </section>
+
+  <section class="site-sec" id="demo">
+    <h2 class="site-sec-h">Live result</h2>
+    <p class="site-sec-sub" id="result-sub">A real check for Jupiter (JUP) runs automatically when this page loads — fetched live in your browser, never stored. Run your own above.</p>
+    <div id="result"></div>
+  </section>
+
+  <section class="site-sec" id="blink">
+    <div class="keynote"><b>This check is also a Solana Blink.</b> This static site carries the Actions rules file at <code>actions.json</code> (the same rules the engine serves). The live Action endpoint itself — <code>GET /actions/check?mint=&lt;MINT&gt;</code>, whose description <i>is</i> the plain-language verdict, readable inside the Blink without clicking — runs from the repo code: <code>python3 run.py --serve 8000</code>. A POST to it always returns an ActionError: SwapCheck is read-only and never asks anyone to sign or send anything. The exact Action JSON for the JUP example check is in <a href="blink-sample.json">blink-sample.json</a>.</div>
+  </section>
+
+  <section class="site-sec" id="how">
+    <h2 class="site-sec-h">How it works</h2>
+    <p class="site-sec-sub">&nbsp;</p>
+    <div class="steps">
+<div class="step"><div class="no">01</div><h3>Ask simple questions</h3><p>What is it? What does it cost? Is there enough money in the pool? Do a few big wallets hold most of it? Can the creator make more, or freeze your wallet? Each gets a plain answer.</p></div>
+<div class="step"><div class="no">02</div><h3>Get the market facts</h3><p>Price and pool money come from CoinGecko's onchain data: total liquidity is the sum of reserves over the token's pools, and the biggest pool's share is computed from the same response.</p></div>
+<div class="step"><div class="no">03</div><h3>Read the powers on-chain</h3><p>Mint and freeze authority are read directly from Solana — the two powers behind the “can the creator…” questions. The big-wallet check is best-effort and says so when the chain will not answer.</p></div>
+<div class="step"><div class="no">04</div><h3>Apply the printed rules</h3><p>Fixed thresholds, printed on every card. An unfinished check caps the signal at YELLOW — missing data never counts as a pass.</p></div>
+    </div>
+  </section>
+
+  <section class="site-sec" id="runs-on">
+    <h2 class="site-sec-h">What it runs on</h2>
+    <p class="site-sec-sub">Every call the check actually makes — nothing else is fetched, and every figure in the result cites its source. The Python engine in the repo is the reference implementation; this page runs its JavaScript twin in your browser, with the same rules, thresholds and honesty about missing data.</p>
+    <div class="runson">
+<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}/pools</code><span>The token's pools: price and reserves (CoinGecko, with an API key).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}</code><span>Token name, symbol and price (CoinGecko, with an API key).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/trending_pools · new_pools</code><span>Keyless pool discovery — scanning the lists for the mint (CoinGecko).</span></div>
+<div class="runrow"><code>GeckoTerminal public API</code><span>Keyless fallback when a mint is not in CoinGecko's lists — CoinGecko's onchain data product, same pool shapes, always disclosed on the card. From a browser this is the usual keyless route, because CoinGecko's per-address endpoints decline keyless calls.</span></div>
+<div class="runrow"><code>Solana JSON-RPC</code><span>getAccountInfo for mint / freeze authority, getTokenSupply, getTokenLargestAccounts best-effort for the big-wallet check. Browsers use a CORS-open public RPC endpoint: Solana's canonical public RPC refuses requests that carry a browser Origin header, so this page reads through solana-rpc.publicnode.com first and falls back to the canonical endpoint — the sources table names the endpoint that answered.</span></div>
+    </div>
+    <div class="keynote"><b>Keyless today, more with the key.</b> Without a key, pool data comes from CoinGecko's lists or the disclosed GeckoTerminal fallback, and the big-wallet check depends on a public RPC that often declines it — the card then says “could not check” and the signal is capped at YELLOW. Paste an Analyst key above and the check reads CoinGecko's per-token endpoints directly.</div>
+  </section>
+
+  <footer class="site-foot">
+    <span>Built for the CoinGecko Long Tail hackathon. Data by CoinGecko API. Not investment advice.</span>
+    <span><a href="https://github.com/dhifanka441/swapcheck">GitHub</a> · <a href="https://superteam.fun/earn">Long Tail hackathon</a></span>
+  </footer>
+</div>
+<script>"use strict";
+/* SwapCheck — browser twin of the Python engine in this repo
+   (swapcheck/check.py + card.py). Same rules, same thresholds, same
+   wording. The Python engine is the reference implementation. */
+const CG_PUBLIC = "https://api.coingecko.com/api/v3";
+const CG_PRO = "https://pro-api.coingecko.com/api/v3";
+const GT_BASE = "https://api.geckoterminal.com/api/v2";
+const RPC_ENDPOINTS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet-beta.solana.com",
+  "https://solana.api.onfinality.io/public",
+];
+const RED_LIQUIDITY = 10000, YELLOW_LIQUIDITY = 100000;
+const YELLOW_TOP10_PCT = 50.0, YELLOW_TOP_POOL_PCT = 90.0;
+const SIGNAL_TEXT = {GREEN: "Looks okay on these checks", YELLOW: "Be careful", RED: "High risk"};
+const RULES_TEXT = [
+  "RED (High risk) if the creator can still make more tokens, OR the creator can still freeze wallets, OR the money in the pools is under $10,000.",
+  "YELLOW (Be careful) if the money in the pools is under $100,000, OR the 10 biggest wallets hold more than half of all the tokens, OR one pool holds more than 90% of all the pool money, OR any check could not be finished.",
+  "GREEN (Looks okay on these checks) only when every check was finished and none of the above is true.",
+  "A check that could not be finished never counts as a pass.",
+];
+
+const S = {sources: [], key: ""};
+class CGError extends Error { constructor(status, url, body) { super("HTTP " + status + " for " + url + ": " + String(body).slice(0, 200)); this.status = status; this.url = url; } }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
+const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fnum = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+function group(x, dp) { return x.toLocaleString("en-US", {minimumFractionDigits: dp, maximumFractionDigits: dp}); }
+
+/* ---- fetch core (mirrors coingecko.py: retries on 429 / network) -- */
+async function jget(url, kind, headers) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(url, {headers: headers || {}});
+      if (r.status === 429 && attempt < 2) { await sleep(6000 * (attempt + 1)); continue; }
+      if (!r.ok) { let t = ""; try { t = await r.text(); } catch (e) {} throw new CGError(r.status, url, t); }
+      const data = await r.json();
+      S.sources.push({kind, url, http_status: r.status, fetched_at_utc: nowISO(), from_cache: false});
+      return data;
+    } catch (e) {
+      if (e instanceof CGError) throw e;
+      lastErr = e;
+      if (attempt < 2) { await sleep(1500 * (attempt + 1)); continue; }
+      throw new CGError(0, url, String(e));
+    }
+  }
+  throw lastErr;
+}
+async function cg(path, params) {
+  const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+  if (S.key) {
+    try { return await jget(CG_PRO + path + qs, "coingecko_api", {"x-cg-pro-api-key": S.key}); }
+    catch (e) { /* fall through to the keyless public route */ }
+  }
+  return await jget(CG_PUBLIC + path + qs, "coingecko_api");
+}
+const gt = (path, params) => jget(GT_BASE + path + (params ? "?" + new URLSearchParams(params).toString() : ""), "geckoterminal_public");
+const trendingPools = p => cg("/onchain/networks/solana/trending_pools", {page: p});
+const newPools = p => cg("/onchain/networks/solana/new_pools", {page: p});
+const tokenPoolsKeyed = m => cg("/onchain/networks/solana/tokens/" + m + "/pools", {sort: "reserve_in_usd_desc"});
+const tokenInfoKeyed = m => cg("/onchain/networks/solana/tokens/" + m);
+const gtTokenPools = m => gt("/networks/solana/tokens/" + m + "/pools");
+const gtTokenInfo = m => gt("/networks/solana/tokens/" + m);
+
+/* ---- Solana RPC (mirrors solana.py; endpoint list is browser-only:
+   the canonical public RPC refuses browser Origin headers, so a
+   CORS-open public endpoint is tried first — sources name the one
+   that answered) ---- */
+async function rpcCall(method, params, attempts) {
+  attempts = attempts == null ? 3 : attempts;
+  let lastErr = "";
+  for (const ep of RPC_ENDPOINTS) {
+    for (let i = 0; i < attempts; i++) {
+      try {
+        const r = await fetch(ep, {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({jsonrpc: "2.0", id: 1, method, params})});
+        const j = await r.json();
+        if (j.error) { lastErr = JSON.stringify(j.error); if (i < attempts - 1) await sleep(2000 * (i + 1)); continue; }
+        S.sources.push({kind: "solana_rpc", url: ep, method, fetched_at_utc: nowISO(), from_cache: false});
+        return j.result;
+      } catch (e) { lastErr = String(e); if (i < attempts - 1) await sleep(1500 * (i + 1)); }
+    }
+  }
+  throw new Error("RPC " + method + " failed: " + lastErr);
+}
+function rawToUi(raw, decimals) {
+  // Exact decimal shift of a raw integer string, returned as a Number
+  // (the Python engine likewise converts uiAmountString to float).
+  const s = String(raw);
+  if (!decimals) return Number(s);
+  const padded = s.padStart(decimals + 1, "0");
+  return Number(padded.slice(0, -decimals) + "." + padded.slice(-decimals));
+}
+async function mintInfo(mint) {
+  const acc = await rpcCall("getAccountInfo", [mint, {encoding: "jsonParsed"}]);
+  if (!acc || !acc.value || !acc.value.data || !acc.value.data.parsed) throw new Error("RPC getAccountInfo returned no mint data");
+  const info = acc.value.data.parsed.info;
+  let supplyUi;
+  try {
+    const supply = (await rpcCall("getTokenSupply", [mint])).value;
+    supplyUi = parseFloat(supply.uiAmountString);
+  } catch (e) {
+    // Browser reality (verified 2026-12-03): the CORS-open public RPC
+    // gates getTokenSupply as an "indexed request", while the same
+    // supply sits inside the getAccountInfo response above. Use it —
+    // identical chain data, the figure the RPC itself reports.
+    supplyUi = rawToUi(info.supply, info.decimals);
+  }
+  return {decimals: info.decimals, supply_raw: info.supply,
+    supply_ui: supplyUi,
+    mint_authority: info.mintAuthority != null ? info.mintAuthority : null,
+    freeze_authority: info.freezeAuthority != null ? info.freezeAuthority : null};
+}
+async function largestAccounts(mint, supplyUi) {
+  let res;
+  try { res = await rpcCall("getTokenLargestAccounts", [mint], 1); }
+  catch (e) { return null; }
+  const amounts = res.value.map(a => parseFloat(a.uiAmountString)).sort((a, b) => b - a);
+  if (!amounts.length || supplyUi <= 0) return null;
+  return {accounts_returned: amounts.length,
+    top1_pct: 100.0 * amounts[0] / supplyUi,
+    top10_pct: 100.0 * amounts.slice(0, 10).reduce((a, b) => a + b, 0) / supplyUi};
+}
+
+/* ---- pool fetching (mirrors check.py fetch_pools*) ---- */
+function normalizePool(raw) {
+  const a = raw.attributes || {}, rel = raw.relationships || {};
+  const mintOf = side => { const rid = ((rel[side] || {}).data || {}).id || ""; return rid.includes("_") ? rid.split("_").slice(1).join("_") : rid; };
+  return {address: a.address, name: a.name,
+    dex: ((rel.dex || {}).data || {}).id,
+    created_at: a.pool_created_at,
+    base_mint: mintOf("base_token"), quote_mint: mintOf("quote_token"),
+    price_usd: fnum(a.base_token_price_usd), reserve_usd: fnum(a.reserve_in_usd)};
+}
+const symbolFromPoolName = name => name ? name.split("/")[0].trim() : "?";
+
+async function fetchPoolsKeyless(mint) {
+  const found = [];
+  let kindUsed = null;
+  outer:
+  for (const [kind, fn, pages] of [["trending", trendingPools, 3], ["new", newPools, 2]]) {
+    for (let page = 1; page <= pages; page++) {
+      let data;
+      try { data = await fn(page); } catch (e) { break; } // keyless list ends (401/blocked) — as in Python
+      for (const raw of (data.data || [])) {
+        const p = normalizePool(raw);
+        if (mint === p.base_mint || mint === p.quote_mint) found.push(p);
+      }
+      if (found.length) { kindUsed = kind; break outer; }
+    }
+  }
+  if (found.length) {
+    return [found, "Keyless mode: pool(s) found in CoinGecko's " + kindUsed + " pool list; the per-token pools endpoint requires an API key, so pool coverage may be partial.", null];
+  }
+  let pools = [], info = null;
+  try { pools = (await gtTokenPools(mint)).data.map(normalizePool); } catch (e) { pools = []; }
+  try { info = (await gtTokenInfo(mint)).data.attributes; } catch (e) { info = null; }
+  const note = "Keyless mode: this token was not in CoinGecko's trending or new pool lists, so its pools came from the GeckoTerminal public API (CoinGecko's onchain data product). With an API key, SwapCheck uses api.coingecko.com directly.";
+  return [pools, note, info];
+}
+async function fetchPoolsKeyed(mint) {
+  const pools = (await tokenPoolsKeyed(mint)).data.map(normalizePool);
+  let info = null;
+  try { info = (await tokenInfoKeyed(mint)).data.attributes; } catch (e) { info = null; }
+  return [pools, "CoinGecko per-token pools endpoint (API key).", info];
+}
+async function fetchPools(mint) {
+  if (S.key) { try { return await fetchPoolsKeyed(mint); } catch (e) { return await fetchPoolsKeyless(mint); } }
+  return await fetchPoolsKeyless(mint);
+}
+function liquidityWord(total) {
+  if (total === null) return null;
+  if (total >= YELLOW_LIQUIDITY) return "deep";
+  if (total >= RED_LIQUIDITY) return "thin";
+  return "very thin";
+}
+
+/* ---- the check (mirrors check.py run_check) ---- */
+async function runCheck(mint) {
+  S.sources = [];
+  let [pools, coverage, info] = await fetchPools(mint);
+  pools = pools.slice().sort((a, b) => (b.reserve_usd || 0) - (a.reserve_usd || 0));
+  const meta = {address: mint, name: mint.slice(0, 8) + "…", symbol: "?"};
+  if (info) { meta.name = info.name || meta.name; meta.symbol = info.symbol || meta.symbol; }
+  let price = info ? fnum(info.price_usd) : null;
+  if (pools.length) {
+    const top = pools[0];
+    if (meta.symbol === "?") meta.symbol = symbolFromPoolName(top.name);
+    if (meta.name.endsWith("…")) meta.name = top.name.split("/")[0].trim();
+    if (price === null && top.base_mint === mint) price = top.price_usd;
+  }
+  let totalLiquidity = null, topPoolShare = null;
+  if (pools.length) {
+    totalLiquidity = pools.reduce((s, p) => s + (p.reserve_usd || 0), 0);
+    if (totalLiquidity) topPoolShare = 100.0 * (pools[0].reserve_usd || 0) / totalLiquidity;
+  }
+  let onchain = null, rpcError = null;
+  try {
+    onchain = await mintInfo(mint);
+    onchain.largest = await largestAccounts(mint, onchain.supply_ui);
+  } catch (e) { rpcError = String(e.message || e); }
+
+  const reasonsRed = [], reasonsYellow = [], missing = [];
+  if (onchain === null) missing.push("the creator checks (the chain did not answer)");
+  else {
+    if (onchain.mint_authority) reasonsRed.push("the creator can still make more of this token");
+    if (onchain.freeze_authority) reasonsRed.push("the creator can still freeze wallets that hold it");
+  }
+  if (totalLiquidity === null) missing.push("the pool money check (no pool data was found)");
+  else if (totalLiquidity < RED_LIQUIDITY) reasonsRed.push("there is only $" + group(totalLiquidity, 0) + " in the pools (under $10,000)");
+  else if (totalLiquidity < YELLOW_LIQUIDITY) reasonsYellow.push("there is only $" + group(totalLiquidity, 0) + " in the pools (under $100,000)");
+  let top10Pct = null;
+  if (onchain !== null) {
+    if (onchain.largest) {
+      top10Pct = onchain.largest.top10_pct;
+      if (top10Pct > YELLOW_TOP10_PCT) reasonsYellow.push("the 10 biggest wallets hold " + top10Pct.toFixed(1) + "% of all the tokens (more than half)");
+    } else missing.push("the big-wallet check (the chain was too busy)");
+  }
+  if (topPoolShare !== null && topPoolShare > YELLOW_TOP_POOL_PCT)
+    reasonsYellow.push("one pool holds " + topPoolShare.toFixed(1) + "% of all the pool money (more than 90%)");
+  let signal;
+  if (reasonsRed.length) signal = "RED";
+  else if (reasonsYellow.length || missing.length) signal = "YELLOW";
+  else signal = "GREEN";
+  const reasons = reasonsRed.concat(reasonsYellow);
+  if (missing.length && signal !== "RED") reasons.push("some checks could not be finished: " + missing.join("; "));
+  return {
+    token: meta, mint, generated_at_utc: nowISO(), price_usd: price,
+    pools: {count: pools.length, total_liquidity_usd: totalLiquidity,
+      liquidity_word: liquidityWord(totalLiquidity), top_pool_share_pct: topPoolShare,
+      top_pool: pools.length ? {name: pools[0].name, dex: pools[0].dex, reserve_usd: pools[0].reserve_usd} : null,
+      coverage_note: coverage},
+    onchain: onchain === null ? null : {decimals: onchain.decimals, supply_ui: onchain.supply_ui,
+      mint_authority: onchain.mint_authority, freeze_authority: onchain.freeze_authority,
+      largest: onchain.largest || null},
+    rpc_error: rpcError, signal, signal_text: SIGNAL_TEXT[signal],
+    signal_reasons: reasons, missing_checks: missing, rules: RULES_TEXT, sources: S.sources,
+  };
+}
+
+/* ---- card rendering (mirrors card.py) ---- */
+function usd(x) {
+  if (x === null || x === undefined) return "could not check";
+  if (x >= 1) return "$" + group(x, 2);
+  if (x >= 0.01) return "$" + x.toFixed(4);
+  return "$" + x.toFixed(8);
+}
+function usdBig(x) {
+  if (x === null || x === undefined) return "could not check";
+  if (x >= 1000000) return "$" + group(x / 1000000, 2) + " million";
+  if (x >= 1000) return "$" + group(x, 0);
+  return "$" + group(x, 2);
+}
+function section(title, big, detail, step) {
+  const d = detail ? "<p class='detail'>" + esc(detail) + "</p>" : "";
+  const s = step ? "<p class='step'>" + esc(step) + "</p>" : "";
+  return "<section class='q'>" + s + "<h2>" + esc(title) + "</h2><p class='big'>" + esc(big) + "</p>" + d + "</section>";
+}
+function renderCard(check) {
+  const t = check.token, p = check.pools, oc = check.onchain, signal = check.signal;
+  const what = section("What is this?", t.name + " (" + t.symbol + ")",
+    "A token on the Solana chain. This page checks a few simple things about it before you swap your money for it. Its full address (mint) is " + check.mint + ".", "CHECK 1 · THE BASICS");
+  const priceS = section("Price", check.price_usd !== null ? usd(check.price_usd) : "Could not check",
+    check.price_usd !== null ? "One token costs this much right now, in US dollars." : "No price was found for this token.", "CHECK 2 · PRICE");
+  let poolBig, poolDetail;
+  if (p.total_liquidity_usd === null) {
+    poolBig = "Could not check";
+    poolDetail = "No pool data was found for this token, so we cannot tell how easy it would be to swap back out.";
+  } else {
+    poolBig = {deep: "Deep — plenty of money in the pool", thin: "Thin — not much money in the pool", "very thin": "Very thin — almost no money in the pool"}[p.liquidity_word];
+    poolDetail = "Total money in this token's pools: " + usdBig(p.total_liquidity_usd) + " ($" + group(p.total_liquidity_usd, 0) + "), across " + p.count + " pool(s). More money in the pool means it is easier to swap in and out without the price jumping.";
+    if (p.top_pool_share_pct !== null) poolDetail += " The biggest pool holds " + p.top_pool_share_pct.toFixed(1) + "% of that money.";
+  }
+  const poolSec = section("Is there enough money in the pool?", poolBig, poolDetail, "CHECK 3 · POOL MONEY");
+  let bigBig, bigDetail;
+  if (oc === null) { bigBig = "Could not check"; bigDetail = "The chain did not answer, so we cannot tell who holds this token."; }
+  else if (oc.largest) {
+    const lg = oc.largest;
+    bigBig = "The 10 biggest wallets hold " + lg.top10_pct.toFixed(1) + "%";
+    bigDetail = "Out of all the tokens that exist, the 10 biggest wallets hold " + lg.top10_pct.toFixed(1) + "% of them (the single biggest holds " + lg.top1_pct.toFixed(1) + "%). If a few wallets hold most of a token, they can crash its price by selling. These numbers count exchange and pool wallets too, so treat them as a worst case.";
+  } else { bigBig = "Could not check"; bigDetail = "The chain was too busy to answer this question just now. We do not guess — try again in a minute."; }
+  const bigSec = section("Do a few big wallets hold most of it?", bigBig, bigDetail, "CHECK 4 · BIG WALLETS");
+  let mintBig, mintDetail;
+  if (oc === null) { mintBig = "Could not check"; mintDetail = "The chain did not answer, so we cannot tell if more of this token can be made."; }
+  else if (oc.mint_authority) { mintBig = "Yes — the creator can make more"; mintDetail = "The creator kept the power to create new tokens. If they make a lot more, the ones you hold can be worth less."; }
+  else { mintBig = "No — no more can be made"; mintDetail = "The creator gave up the power to create new tokens. The total amount is fixed at " + group(oc.supply_ui, 2) + "."; }
+  const mintSec = section("Can the creator make more tokens?", mintBig, mintDetail, "CHECK 5 · NEW TOKENS");
+  let frzBig, frzDetail;
+  if (oc === null) { frzBig = "Could not check"; frzDetail = "The chain did not answer, so we cannot tell if wallets can be frozen."; }
+  else if (oc.freeze_authority) { frzBig = "Yes — the creator can freeze wallets"; frzDetail = "The creator kept the power to freeze wallets that hold this token. A frozen wallet cannot move or sell its tokens."; }
+  else { frzBig = "No — wallets cannot be frozen"; frzDetail = "The creator gave up the power to freeze wallets. Nobody can lock your tokens in place using this power."; }
+  const frzSec = section("Can the creator freeze your wallet?", frzBig, frzDetail, "CHECK 6 · FROZEN WALLETS");
+  const reasons = check.signal_reasons.length ? check.signal_reasons.map(r => "<li>" + esc(r) + "</li>").join("") : "<li>Every check passed.</li>";
+  const rules = check.rules.map(r => "<li>" + esc(r) + "</li>").join("");
+  const sources = check.sources.map(s =>
+    "<tr><td>" + esc(s.kind || "") + "</td><td class='url'>" + esc(s.url || "") + (s.method ? " :: " + esc(s.method) : "") + "</td><td>" + esc(s.fetched_at_utc || "") + (s.from_cache ? " (cache)" : "") + "</td></tr>").join("");
+  const heroPrice = check.price_usd !== null ? usd(check.price_usd) : "could not check";
+  const heroPool = p.total_liquidity_usd !== null ? usdBig(p.total_liquidity_usd) : "could not check";
+  return "<main>" +
+    "<div class='brandbar'><div class='brand'>Swap<i>Check</i></div><div class='brand-meta'>Plain-language token check · Solana</div></div>" +
+    "<h1>Check before you swap</h1>" +
+    "<div class='sub'>" + esc(t.name) + " (" + esc(t.symbol) + ") · mint <span class='mint'>" + esc(check.mint) + "</span> · checked " + esc(check.generated_at_utc) + " UTC</div>" +
+    "<div class='signal signal-" + signal + "'><div>" +
+      "<span class='chip'>" + signal + " signal</span>" +
+      "<div class='word'>" + signal + " — " + esc(check.signal_text) + "</div>" +
+      "<p class='why-lab'>Why this signal:</p><ul>" + reasons + "</ul></div>" +
+    "<div class='hero-stats'>" +
+      "<div><span class='lab'>Token</span> <span class='tok'>" + esc(t.name) + " (" + esc(t.symbol) + ")</span></div>" +
+      "<div><span class='lab'>Price now</span> <b>" + heroPrice + "</b></div>" +
+      "<div><span class='lab'>Money in the pools</span> <b>" + heroPool + "</b></div>" +
+    "</div></div>" +
+    "<div class='checks'>" + what + priceS + poolSec + bigSec + mintSec + frzSec + "</div>" +
+    "<div class='rules'><h2>How the signal is decided (the same rules for every token)</h2><ul>" + rules + "</ul></div>" +
+    "<h2 class='src-title'>Where the numbers came from</h2>" +
+    "<p class='sub'>" + esc(p.coverage_note) + "</p>" +
+    "<table class='src'>" + sources + "</table>" +
+    "<footer>Data from CoinGecko API. Chain facts read from a public Solana RPC.<br>" +
+    "<strong>This is a simple check, not financial advice.</strong> It looks at a few basic facts only. A green signal does not mean a token is safe or a good buy — always do your own research.<br>" +
+    "Built for the Long Tail hackathon (CoinGecko API × Superteam Earn), Consumer Apps track.</footer>" +
+  "</main>";
+}
+
+/* ---- page wiring ---- */
+const $ = id => document.getElementById(id);
+let lastMint = "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN";
+function setStatus(msg, isErr) { const el = $("tool-status"); el.textContent = msg || ""; el.className = "tool-status" + (isErr ? " err" : ""); }
+function showError(msg) {
+  $("result").innerHTML = "<div class='errbox'><b>The check could not be completed.</b><br>" + esc(msg) +
+    "<br><button type='button' id='retry-btn'>Try again</button></div>";
+  $("retry-btn").addEventListener("click", () => run(lastMint));
+}
+async function run(mint) {
+  lastMint = mint;
+  const btn = $("go-btn");
+  btn.disabled = true;
+  setStatus("Fetching live data — pools, price and chain facts…");
+  $("result").innerHTML = "<div class='loading'>Running the check for <b>" + esc(mint.slice(0, 8)) + "…</b> — asking CoinGecko for the pools and Solana for the chain facts. This takes a few seconds.</div>";
+  try {
+    const check = await runCheck(mint);
+    $("result").innerHTML = "<div class='live-lab'><span class='live-pill'>Live result · fetched in your browser · " + esc(check.generated_at_utc) + " UTC</span></div><div class='rs'>" + renderCard(check) + "</div>";
+    setStatus("Done — " + check.token.name + " (" + check.token.symbol + "): " + check.signal + " — " + check.signal_text + ".");
+    $("result").scrollIntoView({behavior: "smooth", block: "start"});
+    window.__lastCheck = check;
+  } catch (e) {
+    setStatus("", false);
+    showError("The public APIs are busy right now — the free keyless limits are shared by everyone, and the chain RPC can decline requests. Wait a moment and try again. (" + (e.message || e) + ")");
+  } finally { btn.disabled = false; }
+}
+function validMint(m) { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m); }
+document.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(location.search);
+  S.key = params.get("key") || localStorage.getItem("cg_api_key") || "";
+  if (S.key) $("key-input").value = S.key;
+  $("key-save").addEventListener("click", () => {
+    S.key = $("key-input").value.trim();
+    if (S.key) localStorage.setItem("cg_api_key", S.key); else localStorage.removeItem("cg_api_key");
+    setStatus(S.key ? "API key saved in this browser. Run a check to use it." : "API key removed.");
+  });
+  $("key-clear").addEventListener("click", () => { S.key = ""; $("key-input").value = ""; localStorage.removeItem("cg_api_key"); setStatus("API key removed."); });
+  $("tool-form").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const m = $("mint-input").value.trim();
+    if (!validMint(m)) { setStatus("That does not look like a Solana mint address (32–44 base58 characters). Paste the token's mint address — not a wallet or a pool address.", true); return; }
+    run(m);
+  });
+  document.querySelectorAll(".chipbtn").forEach(b => b.addEventListener("click", () => { $("mint-input").value = b.dataset.mint; run(b.dataset.mint); }));
+  const qMint = params.get("mint");
+  if (qMint && validMint(qMint)) { $("mint-input").value = qMint; run(qMint); }
+  else run(lastMint);
+});
+</script>
+</body>
+</html>
