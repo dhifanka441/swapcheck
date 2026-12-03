@@ -298,15 +298,6 @@
         <button type="button" class="chipbtn" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
       </div>
       <p class="tool-status" id="tool-status"></p>
-      <details class="keybox">
-        <summary>Have a CoinGecko API key? Use it here (optional)</summary>
-        <div class="krow">
-          <input type="text" id="key-input" spellcheck="false" autocomplete="off" placeholder="CoinGecko API key (Pro / Analyst)">
-          <button type="button" id="key-save">Save key</button>
-          <button type="button" id="key-clear">Remove</button>
-        </div>
-        <p>Stored only in this browser (localStorage) and sent only to CoinGecko. With a key, the check reads CoinGecko's per-token endpoints directly; without one it uses the keyless routes and the disclosed GeckoTerminal fallback — the card's coverage note always says which route served it.</p>
-      </details>
     </form>
   </section>
 
@@ -335,13 +326,13 @@
     <h2 class="site-sec-h">What it runs on</h2>
     <p class="site-sec-sub">Every call the check actually makes — nothing else is fetched, and every figure in the result cites its source. The Python engine in the repo is the reference implementation; this page runs its JavaScript twin in your browser, with the same rules, thresholds and honesty about missing data.</p>
     <div class="runson">
-<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}/pools</code><span>The token's pools: price and reserves (CoinGecko, with an API key).</span></div>
-<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}</code><span>Token name, symbol and price (CoinGecko, with an API key).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}/pools</code><span>The token's pools: price and reserves (CoinGecko — command-line engine route, key via .env; see README).</span></div>
+<div class="runrow"><code>GET /onchain/networks/solana/tokens/{mint}</code><span>Token name, symbol and price (CoinGecko — command-line engine route, key via .env; see README).</span></div>
 <div class="runrow"><code>GET /onchain/networks/solana/trending_pools · new_pools</code><span>Keyless pool discovery — scanning the lists for the mint (CoinGecko).</span></div>
 <div class="runrow"><code>GeckoTerminal public API</code><span>Keyless fallback when a mint is not in CoinGecko's lists — CoinGecko's onchain data product, same pool shapes, always disclosed on the card. From a browser this is the usual keyless route, because CoinGecko's per-address endpoints decline keyless calls.</span></div>
 <div class="runrow"><code>Solana JSON-RPC</code><span>getAccountInfo for mint / freeze authority, getTokenSupply, getTokenLargestAccounts best-effort for the big-wallet check. Browsers use a CORS-open public RPC endpoint: Solana's canonical public RPC refuses requests that carry a browser Origin header, so this page reads through solana-rpc.publicnode.com first and falls back to the canonical endpoint — the sources table names the endpoint that answered.</span></div>
     </div>
-    <div class="keynote"><b>Keyless today, more with the key.</b> Without a key, pool data comes from CoinGecko's lists or the disclosed GeckoTerminal fallback, and the big-wallet check depends on a public RPC that often declines it — the card then says “could not check” and the signal is capped at YELLOW. Paste an Analyst key above and the check reads CoinGecko's per-token endpoints directly.</div>
+    <div class="keynote"><b>Keyless in the browser.</b> This page never asks for a key: pool data comes from CoinGecko's lists or the disclosed GeckoTerminal fallback, and the big-wallet check depends on a public RPC that often declines it — the card then says “could not check” and the signal is capped at YELLOW. The command-line engine in the repo (see README) reads CoinGecko's per-token endpoints directly when a key is set in its .env file.</div>
   </section>
 
   <footer class="site-foot">
@@ -354,7 +345,6 @@
    (swapcheck/check.py + card.py). Same rules, same thresholds, same
    wording. The Python engine is the reference implementation. */
 const CG_PUBLIC = "https://api.coingecko.com/api/v3";
-const CG_PRO = "https://pro-api.coingecko.com/api/v3";
 const GT_BASE = "https://api.geckoterminal.com/api/v2";
 const RPC_ENDPOINTS = [
   "https://solana-rpc.publicnode.com",
@@ -371,7 +361,7 @@ const RULES_TEXT = [
   "A check that could not be finished never counts as a pass.",
 ];
 
-const S = {sources: [], key: ""};
+const S = {sources: []};
 class CGError extends Error { constructor(status, url, body) { super("HTTP " + status + " for " + url + ": " + String(body).slice(0, 200)); this.status = status; this.url = url; } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -401,17 +391,11 @@ async function jget(url, kind, headers) {
 }
 async function cg(path, params) {
   const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-  if (S.key) {
-    try { return await jget(CG_PRO + path + qs, "coingecko_api", {"x-cg-pro-api-key": S.key}); }
-    catch (e) { /* fall through to the keyless public route */ }
-  }
   return await jget(CG_PUBLIC + path + qs, "coingecko_api");
 }
 const gt = (path, params) => jget(GT_BASE + path + (params ? "?" + new URLSearchParams(params).toString() : ""), "geckoterminal_public");
 const trendingPools = p => cg("/onchain/networks/solana/trending_pools", {page: p});
 const newPools = p => cg("/onchain/networks/solana/new_pools", {page: p});
-const tokenPoolsKeyed = m => cg("/onchain/networks/solana/tokens/" + m + "/pools", {sort: "reserve_in_usd_desc"});
-const tokenInfoKeyed = m => cg("/onchain/networks/solana/tokens/" + m);
 const gtTokenPools = m => gt("/networks/solana/tokens/" + m + "/pools");
 const gtTokenInfo = m => gt("/networks/solana/tokens/" + m);
 
@@ -508,17 +492,10 @@ async function fetchPoolsKeyless(mint) {
   let pools = [], info = null;
   try { pools = (await gtTokenPools(mint)).data.map(normalizePool); } catch (e) { pools = []; }
   try { info = (await gtTokenInfo(mint)).data.attributes; } catch (e) { info = null; }
-  const note = "Keyless mode: this token was not in CoinGecko's trending or new pool lists, so its pools came from the GeckoTerminal public API (CoinGecko's onchain data product). With an API key, SwapCheck uses api.coingecko.com directly.";
+  const note = "Keyless mode: this token was not in CoinGecko's trending or new pool lists, so its pools came from the GeckoTerminal public API (CoinGecko's onchain data product). The command-line engine in this repo (see README) uses api.coingecko.com directly when a key is set in its .env file.";
   return [pools, note, info];
 }
-async function fetchPoolsKeyed(mint) {
-  const pools = (await tokenPoolsKeyed(mint)).data.map(normalizePool);
-  let info = null;
-  try { info = (await tokenInfoKeyed(mint)).data.attributes; } catch (e) { info = null; }
-  return [pools, "CoinGecko per-token pools endpoint (API key).", info];
-}
 async function fetchPools(mint) {
-  if (S.key) { try { return await fetchPoolsKeyed(mint); } catch (e) { return await fetchPoolsKeyless(mint); } }
   return await fetchPoolsKeyless(mint);
 }
 function liquidityWord(total) {
@@ -701,15 +678,6 @@ async function run(mint) {
 }
 function validMint(m) { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(m); }
 document.addEventListener("DOMContentLoaded", () => {
-  const params = new URLSearchParams(location.search);
-  S.key = params.get("key") || localStorage.getItem("cg_api_key") || "";
-  if (S.key) $("key-input").value = S.key;
-  $("key-save").addEventListener("click", () => {
-    S.key = $("key-input").value.trim();
-    if (S.key) localStorage.setItem("cg_api_key", S.key); else localStorage.removeItem("cg_api_key");
-    setStatus(S.key ? "API key saved in this browser. Run a check to use it." : "API key removed.");
-  });
-  $("key-clear").addEventListener("click", () => { S.key = ""; $("key-input").value = ""; localStorage.removeItem("cg_api_key"); setStatus("API key removed."); });
   $("tool-form").addEventListener("submit", ev => {
     ev.preventDefault();
     const m = $("mint-input").value.trim();
